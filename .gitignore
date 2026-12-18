@@ -20,3 +20,4 @@ backend/generated_reports/
 # Editors
 .vscode/
 .idea/
+backend/reports/

@@ -804,3 +804,50 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* Integrated ResumeAudit workspace */
+.ra-actions{display:flex;align-items:center;gap:10px}
+.icon-button,.secondary-button{display:inline-flex;align-items:center;gap:8px;border:1px solid #e4ebf5;background:#fff;color:#68809e;border-radius:9px;padding:10px 13px;font-size:11px;font-weight:650}
+.ra-muted{color:#91a0b4;font-size:12px;line-height:1.7}
+.ra-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px 15px}
+.ra-empty-icon{width:48px;height:48px;border-radius:14px;background:#edf4ff;color:#6799df;display:grid;place-items:center;margin-bottom:12px}
+.ra-empty h3{font-size:14px;color:#405675;margin:0}
+.ra-empty p{font-size:11px;color:#93a2b5;max-width:360px;line-height:1.7;margin:8px 0 15px}
+.ra-chart-empty{height:180px;display:grid;place-items:center;color:#9aa9ba;font-size:11px;text-align:center}
+.ra-table-panel{margin-bottom:25px}
+.ra-history-list{display:flex;flex-direction:column}
+.ra-history-item{display:flex;align-items:center;gap:13px;padding:17px 0;border-bottom:1px solid #eff3f8}
+.ra-history-item:last-child{border-bottom:0}
+.ra-history-main{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.ra-history-main strong{font-size:12px;color:#405675;overflow-wrap:anywhere}
+.ra-history-main span,.ra-history-main small{font-size:10px;color:#96a5b7}
+.ra-row-actions{display:flex;align-items:center;gap:5px}
+.ra-row-actions button{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;background:#f5f8fc;color:#7e94b0}
+.ra-row-actions button:hover{background:#eaf2ff;color:#5488d0}
+.ra-row-actions button:last-child:hover{background:#fff0f1;color:#c86d77}
+.ra-row-actions button:disabled{opacity:.5}
+.ra-two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.ra-two-col .panel h2,.ra-roadmap h2,.ra-settings h2{font-size:14px;color:#405675;margin:0}
+.ra-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.ra-chip{font-size:11px;color:#527cae;background:#edf4ff;border:1px solid #e1ecfb;border-radius:20px;padding:7px 11px}
+.ra-gap-list{margin-top:15px;display:flex;flex-direction:column;gap:0}
+.ra-gap-list>div{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #eff3f8;color:#506780;font-size:12px}
+.ra-gap-list small{color:#9aa8b9;font-size:10px}
+.ra-roadmap{margin-bottom:20px}
+.ra-section-title{display:flex;align-items:center;gap:9px;color:#6799df;margin-bottom:14px}
+.ra-roadmap ol{padding-left:20px;margin:0;color:#70839c;font-size:11px;line-height:2}
+.ra-chat{max-width:900px;margin:0 auto}
+.ra-chat-note{display:flex;align-items:flex-start;gap:8px;padding:12px;background:#f1f6ff;color:#6d8db7;border-radius:9px;font-size:10px;line-height:1.6}
+.ra-chat-messages{min-height:300px;max-height:480px;overflow:auto;padding:20px 0;display:flex;flex-direction:column;gap:12px}
+.ra-chat-message{max-width:78%;padding:12px 15px;border-radius:13px;font-size:12px;line-height:1.7;white-space:pre-wrap}
+.ra-chat-message.assistant{align-self:flex-start;background:#f2f6fc;color:#526982;border-bottom-left-radius:4px}
+.ra-chat-message.user{align-self:flex-end;background:#6d9fe5;color:white;border-bottom-right-radius:4px}
+.ra-chat-form{display:flex;gap:10px;border-top:1px solid #edf1f7;padding-top:15px}
+.ra-chat-form input{min-width:0;flex:1;border:1px solid #e3ebf5;border-radius:9px;padding:12px;font:inherit;font-size:11px;outline:none}
+.ra-chat-form input:focus{border-color:#8ab0e5}
+.ra-settings{max-width:760px}
+.ra-settings p{font-size:12px;color:#7e91a9;line-height:1.8}
+.ra-settings small{display:block;color:#9aa8b8;font-size:10px;margin-top:10px}
+.ra-danger-button{border:0;border-radius:8px;background:#fff0f1;color:#bd6871;padding:10px 14px;font-size:11px;font-weight:700;margin-top:10px}
+.auth-success{padding:10px 12px;border-radius:8px;background:#eaf7f0;color:#4d9474;font-size:12px;line-height:1.5}
+@media(max-width:800px){.ra-two-col{grid-template-columns:1fr}.ra-history-item{align-items:flex-start;flex-wrap:wrap}.ra-row-actions{margin-left:50px}.ra-chat-form{flex-direction:column}.ra-chat-message{max-width:92%}}

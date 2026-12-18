@@ -13,9 +13,53 @@ import {
     AlertCircle,
     ArrowRight,
     LoaderCircle,
+    Target,
+    Award,
+    ShieldCheck,
+    Lightbulb,
+    ChevronDown,
 } from "lucide-react";
 
 import "./ResumeUpload.css";
+
+const API_URL = "http://127.0.0.1:8000/api";
+
+function ScoreCard({ label, score, icon: Icon }) {
+    const value = Number(score ?? 0);
+
+    return (
+        <div className="result-score-card">
+            <div className="result-score-icon">
+                <Icon size={19} />
+            </div>
+            <span>{label}</span>
+            <strong>{value}<small>/100</small></strong>
+            <div className="score-track">
+                <div style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+            </div>
+        </div>
+    );
+}
+
+function SkillList({ title, skills, color }) {
+    if (!skills || skills.length === 0) return null;
+
+    return (
+        <div className="result-skill-group">
+            <h4>{title}</h4>
+            <div className="result-skill-tags">
+                {skills.map((skill, index) => (
+                    <span
+                        key={`${skill}-${index}`}
+                        className={`result-skill-tag ${color}`}
+                    >
+                        {skill}
+                    </span>
+                ))}
+            </div>
+        </div>
+    );
+}
 
 function ResumeUpload() {
     const fileInputRef = useRef(null);
@@ -92,13 +136,19 @@ function ResumeUpload() {
             return;
         }
 
+        const token = localStorage.getItem("resumeaudit_token");
+
+        if (!token) {
+            setError("Your session has expired. Please log in again.");
+            return;
+        }
+
         setError("");
         setNotice("");
         setAnalysisResult(null);
         setLoading(true);
 
         try {
-            // Create the multipart form data
             const formData = new FormData();
 
             formData.append("file", file);
@@ -108,37 +158,49 @@ function ResumeUpload() {
                 includeJobDescription ? jobDescription.trim() : ""
             );
 
-            // Send the PDF to our FastAPI backend
             const response = await axios.post(
-                "http://127.0.0.1:8000/api/resumes/analyse",
-                formData
+                `${API_URL}/resumes/analyse`,
+                formData,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
             );
 
-            // Store the actual response from Python
             setAnalysisResult(response.data);
 
-            setNotice(
-                "Your resume was successfully uploaded and processed!"
-            );
+            setNotice("Your resume was successfully analysed and saved!");
 
         } catch (err) {
             console.error("Resume analysis error:", err);
 
-            const errorMessage =
-                err.response?.data?.detail ||
-                err.message ||
-                "Something went wrong while processing your resume.";
+            if (err.response?.status === 401) {
+                setError("Your session has expired. Please log in again.");
+            } else {
+                const errorMessage =
+                    err.response?.data?.detail ||
+                    err.message ||
+                    "Something went wrong while processing your resume.";
 
-            setError(
-                typeof errorMessage === "string"
-                    ? errorMessage
-                    : "Please check your uploaded file and try again."
-            );
-
+                setError(
+                    typeof errorMessage === "string"
+                        ? errorMessage
+                        : "Please check your uploaded file and try again."
+                );
+            }
         } finally {
             setLoading(false);
         }
     }
+
+    const analysis = analysisResult?.analysis;
+    const scores = analysis || {};
+    const breakdown = scores.score_breakdown || {};
+    const jobMatch = scores.job_description_match || {};
+    const skills = scores.skills_found || {};
+
+    const allSkills = Object.entries(skills);
 
     return (
         <div className="upload-page">
@@ -170,7 +232,8 @@ function ResumeUpload() {
 
                 <div className="upload-main">
 
-                    {/* Resume upload section */}
+                    {/* Resume upload */}
+
                     <section className="upload-card">
 
                         <div className="section-heading">
@@ -188,8 +251,7 @@ function ResumeUpload() {
 
                         {!file ? (
                             <div
-                                className={`drop-zone ${dragging ? "drop-zone-active" : ""
-                                    }`}
+                                className={`drop-zone ${dragging ? "drop-zone-active" : ""}`}
                                 onDragOver={(event) => {
                                     event.preventDefault();
                                     setDragging(true);
@@ -219,9 +281,7 @@ function ResumeUpload() {
 
                                 <button
                                     className="browse-button"
-                                    onClick={() =>
-                                        fileInputRef.current?.click()
-                                    }
+                                    onClick={() => fileInputRef.current?.click()}
                                     type="button"
                                 >
                                     Browse files
@@ -264,9 +324,7 @@ function ResumeUpload() {
 
                                 <button
                                     className="replace-button"
-                                    onClick={() =>
-                                        fileInputRef.current?.click()
-                                    }
+                                    onClick={() => fileInputRef.current?.click()}
                                     type="button"
                                 >
                                     Replace
@@ -282,6 +340,7 @@ function ResumeUpload() {
                                         event.target.value = "";
                                     }}
                                 />
+
                             </div>
                         )}
 
@@ -294,7 +353,8 @@ function ResumeUpload() {
 
                     </section>
 
-                    {/* Job description section */}
+                    {/* Job description */}
+
                     <section className="upload-card job-card">
 
                         <div className="section-heading">
@@ -315,9 +375,7 @@ function ResumeUpload() {
                                 type="checkbox"
                                 checked={includeJobDescription}
                                 onChange={(event) => {
-                                    setIncludeJobDescription(
-                                        event.target.checked
-                                    );
+                                    setIncludeJobDescription(event.target.checked);
                                     setError("");
                                 }}
                             />
@@ -355,6 +413,7 @@ We are looking for a Software Engineer with experience in Java, Python, React, S
                                         {jobDescription.length} characters
                                     </span>
                                 </div>
+
                             </div>
                         ) : (
                             <div className="resume-only-note">
@@ -377,6 +436,7 @@ We are looking for a Software Engineer with experience in Java, Python, React, S
                     </section>
 
                     {/* Analyse button */}
+
                     <button
                         className="analyse-button"
                         onClick={handleAnalysis}
@@ -385,10 +445,7 @@ We are looking for a Software Engineer with experience in Java, Python, React, S
                     >
                         {loading ? (
                             <>
-                                <LoaderCircle
-                                    className="spin-icon"
-                                    size={19}
-                                />
+                                <LoaderCircle className="spin-icon" size={19} />
                                 Processing your resume...
                             </>
                         ) : (
@@ -407,104 +464,235 @@ We are looking for a Software Engineer with experience in Java, Python, React, S
                         </div>
                     )}
 
-                    {/* Actual backend response */}
+                    {/* ACTUAL ANALYSIS RESULTS */}
+
                     {analysisResult && (
-                        <section
-                            style={{
-                                marginTop: "24px",
-                                padding: "24px",
-                                background: "#ffffff",
-                                border: "1px solid #dce8f5",
-                                borderRadius: "16px",
-                            }}
-                        >
-                            <h2 style={{ marginTop: 0 }}>
-                                Resume extraction results
-                            </h2>
+                        <section className="results-section">
 
-                            <p style={{ color: "#64748b" }}>
-                                These results were returned by your FastAPI backend.
-                            </p>
+                            <div className="results-heading">
+                                <div>
+                                    <div className="upload-eyebrow">
+                                        <Sparkles size={14} />
+                                        ANALYSIS COMPLETE
+                                    </div>
 
-                            <div
-                                style={{
-                                    display: "flex",
-                                    gap: "16px",
-                                    flexWrap: "wrap",
-                                    margin: "20px 0",
-                                }}
-                            >
-                                <div
-                                    style={{
-                                        flex: "1",
-                                        minWidth: "120px",
-                                        padding: "16px",
-                                        background: "#eff6ff",
-                                        borderRadius: "12px",
-                                    }}
-                                >
-                                    <h3 style={{ margin: 0, color: "#2563eb" }}>
-                                        {analysisResult.word_count}
-                                    </h3>
-                                    <span>Words extracted</span>
+                                    <h2>Your resume report</h2>
+
+                                    <p>
+                                        Results for {analysisResult.filename}
+                                    </p>
                                 </div>
 
-                                <div
-                                    style={{
-                                        flex: "1",
-                                        minWidth: "120px",
-                                        padding: "16px",
-                                        background: "#eff6ff",
-                                        borderRadius: "12px",
-                                    }}
-                                >
-                                    <h3 style={{ margin: 0, color: "#2563eb" }}>
-                                        {analysisResult.character_count}
-                                    </h3>
-                                    <span>Characters extracted</span>
+                                <div className="results-success">
+                                    <CheckCircle2 size={17} />
+                                    Saved
                                 </div>
                             </div>
 
-                            <p>
-                                <strong>File:</strong>{" "}
-                                {analysisResult.filename}
-                            </p>
+                            {/* Main scores */}
 
-                            <p>
-                                <strong>Job description provided:</strong>{" "}
-                                {analysisResult.job_description_provided
-                                    ? "Yes"
-                                    : "No"}
-                            </p>
+                            <div className="results-score-grid">
 
-                            <details style={{ marginTop: "18px" }}>
-                                <summary
-                                    style={{
-                                        cursor: "pointer",
-                                        fontWeight: "600",
-                                        color: "#2563eb",
-                                    }}
-                                >
-                                    View extracted resume text
+                                <ScoreCard
+                                    label="Overall score"
+                                    score={scores.overall_score}
+                                    icon={Award}
+                                />
+
+                                <ScoreCard
+                                    label="ATS compatibility"
+                                    score={scores.ats_score}
+                                    icon={ShieldCheck}
+                                />
+
+                                {jobMatch.provided && (
+                                    <ScoreCard
+                                        label="Job match"
+                                        score={jobMatch.match_score}
+                                        icon={Target}
+                                    />
+                                )}
+
+                            </div>
+
+                            {/* Score breakdown */}
+
+                            <div className="result-panel">
+                                <h3>Score breakdown</h3>
+
+                                {Object.entries(breakdown).map(([key, value]) => (
+                                    <div className="breakdown-row" key={key}>
+                                        <div className="breakdown-label">
+                                            <span>
+                                                {key.replaceAll("_", " ")}
+                                            </span>
+                                            <strong>{value}/100</strong>
+                                        </div>
+
+                                        <div className="score-track">
+                                            <div
+                                                style={{
+                                                    width: `${Math.min(100, Math.max(0, Number(value)))}%`,
+                                                }}
+                                            />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Skills */}
+
+                            <div className="result-panel">
+                                <h3>Skills detected</h3>
+
+                                <p className="result-description">
+                                    Skills identified from your extracted resume text.
+                                </p>
+
+                                {allSkills.length > 0 ? (
+                                    allSkills.map(([category, values]) => (
+                                        <SkillList
+                                            key={category}
+                                            title={category}
+                                            skills={values}
+                                            color="matched"
+                                        />
+                                    ))
+                                ) : (
+                                    <p>No skills were detected.</p>
+                                )}
+
+                                <p className="result-count">
+                                    {scores.skills_count ?? 0} skills detected
+                                </p>
+                            </div>
+
+                            {/* Job description matching */}
+
+                            {jobMatch.provided && (
+                                <div className="result-panel">
+                                    <h3>Job description comparison</h3>
+
+                                    <p className="result-description">
+                                        {jobMatch.message}
+                                    </p>
+
+                                    <SkillList
+                                        title="Matched keywords"
+                                        skills={jobMatch.keywords_found}
+                                        color="matched"
+                                    />
+
+                                    <SkillList
+                                        title="Missing keywords"
+                                        skills={jobMatch.keywords_missing}
+                                        color="missing"
+                                    />
+                                </div>
+                            )}
+
+                            {/* Resume sections */}
+
+                            <div className="result-panel">
+                                <h3>Resume structure</h3>
+
+                                <p className="result-description">
+                                    Sections identified in your resume.
+                                </p>
+
+                                <SkillList
+                                    title="Sections found"
+                                    skills={scores.sections_found}
+                                    color="matched"
+                                />
+
+                                <SkillList
+                                    title="Sections not detected"
+                                    skills={scores.sections_missing}
+                                    color="missing"
+                                />
+                            </div>
+
+                            {/* Suggestions */}
+
+                            <div className="result-panel suggestions-panel">
+                                <div className="suggestions-heading">
+                                    <Lightbulb size={20} />
+                                    <h3>Recommendations</h3>
+                                </div>
+
+                                {scores.suggestions?.length > 0 ? (
+                                    <ul className="recommendation-list">
+                                        {scores.suggestions.map((suggestion, index) => (
+                                            <li key={index}>{suggestion}</li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p>
+                                        No specific recommendations were generated.
+                                    </p>
+                                )}
+                            </div>
+
+                            {/* Contact information */}
+
+                            {scores.contact_information && (
+                                <div className="result-panel">
+                                    <h3>Contact information detected</h3>
+
+                                    <SkillList
+                                        title="Email addresses"
+                                        skills={scores.contact_information.emails}
+                                        color="matched"
+                                    />
+
+                                    <SkillList
+                                        title="Phone numbers"
+                                        skills={scores.contact_information.phone_numbers}
+                                        color="matched"
+                                    />
+
+                                    <SkillList
+                                        title="Links"
+                                        skills={scores.contact_information.links}
+                                        color="matched"
+                                    />
+                                </div>
+                            )}
+
+                            {/* Extracted text */}
+
+                            <details className="extracted-text-panel">
+                                <summary>
+                                    <span>
+                                        <FileText size={17} />
+                                        View extracted resume text
+                                    </span>
+                                    <ChevronDown size={17} />
                                 </summary>
 
-                                <pre
-                                    style={{
-                                        marginTop: "14px",
-                                        padding: "16px",
-                                        background: "#f8fafc",
-                                        borderRadius: "10px",
-                                        whiteSpace: "pre-wrap",
-                                        overflowWrap: "anywhere",
-                                        maxHeight: "400px",
-                                        overflowY: "auto",
-                                        fontSize: "13px",
-                                        lineHeight: "1.6",
-                                    }}
-                                >
-                                    {analysisResult.resume_text}
+                                <pre>
+                                    {analysisResult.resume_text || "No extracted text available."}
                                 </pre>
                             </details>
+
+                            <p className="scoring-disclaimer">
+                                {scores.scoring_disclaimer ||
+                                    "Scores are heuristic estimates and do not guarantee ATS selection or employment."}
+                            </p>
+
+                            <button
+                                className="analyse-button analyse-again-button"
+                                onClick={() => {
+                                    setAnalysisResult(null);
+                                    setNotice("");
+                                    window.scrollTo({ top: 0, behavior: "smooth" });
+                                }}
+                                type="button"
+                            >
+                                Analyse another resume
+                                <ArrowRight size={18} />
+                            </button>
 
                         </section>
                     )}
@@ -517,6 +705,7 @@ We are looking for a Software Engineer with experience in Java, Python, React, S
                 </div>
 
                 {/* Right sidebar */}
+
                 <aside className="upload-sidebar">
 
                     <div className="tips-card">
@@ -569,8 +758,8 @@ We are looking for a Software Engineer with experience in Java, Python, React, S
                             <strong>Your data matters</strong>
 
                             <p>
-                                Your resume will not be made publicly accessible.
-                                External AI processing will be disclosed when we integrate it.
+                                Your resume is stored in your account.
+                                External AI processing will be disclosed when integrated.
                             </p>
                         </div>
 

@@ -160,3 +160,22 @@ def get_profile(
         "email": current_user.email,
         "created_at": current_user.created_at
     }
+
+
+@router.delete("/me")
+def delete_my_account(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    # Remove uploaded files as well as the user's database records.
+    from pathlib import Path
+    for resume in list(current_user.resumes):
+        try:
+            file_path = Path(resume.file_path)
+            if file_path.exists():
+                file_path.unlink()
+        except OSError:
+            pass
+    db.delete(current_user)
+    db.commit()
+    return {"success": True, "message": "Account and associated records deleted."}

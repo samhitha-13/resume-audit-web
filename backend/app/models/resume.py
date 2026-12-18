@@ -2,8 +2,13 @@
 from datetime import datetime, timezone
 
 from sqlalchemy import (
-    Column, Integer, String, Text, DateTime,
-    ForeignKey, Float
+    Column,
+    Integer,
+    String,
+    Text,
+    DateTime,
+    ForeignKey,
+    Float,
 )
 from sqlalchemy.orm import relationship
 
@@ -19,7 +24,7 @@ class Resume(Base):
         Integer,
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
-        index=True
+        index=True,
     )
 
     filename = Column(String(255), nullable=False)
@@ -29,14 +34,15 @@ class Resume(Base):
     created_at = Column(
         DateTime,
         default=lambda: datetime.now(timezone.utc),
-        nullable=False
+        nullable=False,
     )
 
     owner = relationship("User", back_populates="resumes")
+
     analyses = relationship(
         "Analysis",
         back_populates="resume",
-        cascade="all, delete-orphan"
+        cascade="all, delete-orphan",
     )
 
 
@@ -49,7 +55,7 @@ class Analysis(Base):
         Integer,
         ForeignKey("resumes.id", ondelete="CASCADE"),
         nullable=False,
-        index=True
+        index=True,
     )
 
     job_description = Column(Text, nullable=True)
@@ -62,7 +68,7 @@ class Analysis(Base):
     created_at = Column(
         DateTime,
         default=lambda: datetime.now(timezone.utc),
-        nullable=False
+        nullable=False,
     )
 
     resume = relationship("Resume", back_populates="analyses")
