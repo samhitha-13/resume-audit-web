@@ -1,0 +1,10 @@
+
+fastapi
+uvicorn[standard]
+python-multipart
+PyMuPDF
+SQLAlchemy
+PyJWT
+pwdlib[argon2]
+python-dotenv
+reportlab
