@@ -1,40 +1,38 @@
 # ResumeAudit
 
-An AI-powered Resume Intelligence Platform that helps
-job seekers analyse, improve, and optimise their resumes.
+An AI-powered Resume Intelligence Platform that helps job seekers analyse, improve, and optimise their resumes against target job descriptions.
 
 ## Features
 
-- Resume upload and analysis
-- ATS compatibility scoring
-- Job description matching
-- Skills gap analysis
-- Resume improvement suggestions
-- Career assistant
-- Analysis history and PDF reports
+- **User Authentication:** Secure account registration, login, and JWT-based session handling with live password validation rules.
+- **Resume Upload & Analysis:** PDF upload with an optional/target job description field for tailored evaluation.
+- **ATS Compatibility Scoring:** Automated scoring and feedback to improve applicant tracking system readability.
+- **Job Description Matching:** Compare your resume directly against a specific role's requirements.
+- **Skills Gap Analysis:** Identify missing and matching skills with visual insights.
+- **Resume Improvement Suggestions:** Actionable recommendations to strengthen bullet points and formatting.
+- **AI Career Assistant:** Interactive assistant for resume and career guidance.
+- **Analysis History & PDF Reports:** Review past analyses and export structured reports.
 
 ## Technology Stack
 
-### Frontend
+**Frontend**
 - React
 - Vite
 - JavaScript
 - Recharts
 
-### Backend
+**Backend**
 - Python
 - FastAPI
+- SQLAlchemy
 - SQLite
-- PyMuPDF
+- PyMuPDF (`pymupdf` / `fitz`)
+- JWT & `pwdlib` for authentication
 
 ## Getting Started
 
-Clone the repository:
+### 1. Clone the repository
 
-    git clone https://github.com/samhitha-13/resume-audit-web.git
-
-See the project setup instructions for installation and configuration.
-
-## Project Status
-
-Currently under development.
+```bash
+git clone [https://github.com/samhitha-13/resume-audit-web.git](https://github.com/samhitha-13/resume-audit-web.git)
+cd resume-audit-web
