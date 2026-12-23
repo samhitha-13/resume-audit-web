@@ -1,10 +1,9 @@
-
 import re
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -20,17 +19,6 @@ router = APIRouter()
 bearer_scheme = HTTPBearer()
 
 
-class RegisterRequest(BaseModel):
-    name: str = Field(min_length=2, max_length=120)
-    email: str = Field(max_length=255)
-    password: str = Field(min_length=8, max_length=128)
-
-
-class LoginRequest(BaseModel):
-    email: str
-    password: str
-
-
 def validate_email(email: str) -> bool:
     return bool(
         re.fullmatch(
@@ -38,6 +26,59 @@ def validate_email(email: str) -> bool:
             email.strip()
         )
     )
+
+
+def validate_password_strength(password: str) -> bool:
+    return (
+        len(password) >= 8
+        and re.search(r"[A-Z]", password)
+        and re.search(r"[a-z]", password)
+        and re.search(r"\d", password)
+    )
+
+
+class RegisterRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def check_email(cls, value):
+        if not validate_email(value):
+            raise ValueError("Please provide a valid email address.")
+        return value.strip().lower()
+
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, value):
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Name must contain at least 2 characters.")
+        return value
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, value):
+        if not validate_password_strength(value):
+            raise ValueError(
+                "Password must contain at least 8 characters, "
+                "one uppercase letter, one lowercase letter, "
+                "and one number."
+            )
+        return value
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=1, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def check_email(cls, value):
+        if not validate_email(value):
+            raise ValueError("Please provide a valid email address.")
+        return value.strip().lower()
 
 
 def get_current_user(
@@ -49,7 +90,11 @@ def get_current_user(
     try:
         payload = decode_access_token(token)
         user_id = int(payload["sub"])
-    except (jwt.InvalidTokenError, ValueError, KeyError):
+
+        if user_id <= 0:
+            raise ValueError("Invalid user ID")
+
+    except (jwt.InvalidTokenError, ValueError, KeyError, TypeError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired authentication token."
@@ -71,24 +116,12 @@ def register(
     data: RegisterRequest,
     db: Session = Depends(get_db)
 ):
-    email = data.email.strip().lower()
-    name = data.name.strip()
-
-    if not validate_email(email):
-        raise HTTPException(
-            status_code=400,
-            detail="Please provide a valid email address."
-        )
-
-    if not name:
-        raise HTTPException(
-            status_code=400,
-            detail="Name cannot be empty."
-        )
+    email = data.email
+    name = data.name
 
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(
-            status_code=409,
+            status_code=status.HTTP_409_CONFLICT,
             detail="An account with this email already exists."
         )
 
@@ -122,7 +155,7 @@ def login(
     data: LoginRequest,
     db: Session = Depends(get_db)
 ):
-    email = data.email.strip().lower()
+    email = data.email
 
     user = db.query(User).filter(User.email == email).first()
 
@@ -131,7 +164,7 @@ def login(
         user.hashed_password
     ):
         raise HTTPException(
-            status_code=401,
+            status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password."
         )
 
@@ -167,15 +200,22 @@ def delete_my_account(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    # Remove uploaded files as well as the user's database records.
     from pathlib import Path
+
     for resume in list(current_user.resumes):
         try:
             file_path = Path(resume.file_path)
+
             if file_path.exists():
                 file_path.unlink()
+
         except OSError:
             pass
+
     db.delete(current_user)
     db.commit()
-    return {"success": True, "message": "Account and associated records deleted."}
+
+    return {
+        "success": True,
+        "message": "Account and associated records deleted."
+    }
