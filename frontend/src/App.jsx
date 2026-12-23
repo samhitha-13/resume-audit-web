@@ -82,13 +82,423 @@ function HistoryPage({ items, loading, refresh }) {
 }
 
 function SkillGap({ items }) {
-  const missing=useMemo(()=>{const counts={}; items.forEach(x=>(x.analysis?.job_description_match?.keywords_missing||[]).forEach(s=>counts[s]=(counts[s]||0)+1)); return Object.entries(counts).sort((a,b)=>b[1]-a[1]);},[items]);
-  const detected=useMemo(()=>{const s=new Set();items.forEach(x=>Object.values(x.analysis?.skills_found||{}).flat().forEach(v=>s.add(v)));return [...s].sort();},[items]);
-  return <div className="page-container"><div className="welcome-section"><div><div className="eyebrow"><Target size={15}/> CAREER DEVELOPMENT</div><h1>Skill gap insights</h1><p>Skills detected in your resumes and skills not detected in your job-description comparisons.</p></div></div>
-    <div className="ra-two-col"><section className="panel"><h2>Skills detected</h2><p className="ra-muted">Across your saved resume analyses</p>{detected.length?<div className="ra-chips">{detected.map(s=><span className="ra-chip" key={s}>{s}</span>)}</div>:<p className="ra-muted">Analyse a resume to identify your skills.</p>}</section>
-    <section className="panel"><h2>Skills to consider developing</h2><p className="ra-muted">Based only on job descriptions you've compared.</p>{missing.length?<div className="ra-gap-list">{missing.map(([s,n])=><div key={s}><span>{s}</span><small>Missing in {n} comparison{n>1?"s":""}</small></div>)}</div>:<p className="ra-muted">Add job descriptions during resume analysis to see role-specific gaps. Missing means “not detected”, not that you lack the skill.</p>}</section></div>
-    <section className="panel ra-roadmap"><div className="ra-section-title"><BookOpen size={19}/><h2>A practical learning loop</h2></div><ol><li>Choose a target role and collect 3–5 relevant job descriptions.</li><li>Identify recurring requirements that genuinely interest you.</li><li>Learn the fundamentals and build a small demonstrable project.</li><li>Update your resume only after you can substantiate the skill.</li></ol></section>
-  </div>;
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [expanded, setExpanded] = useState(null);
+  const [known, setKnown] = useState(() => new Set());
+
+  const SKILL_DISPLAY = {
+    aws: "AWS",
+    dbms: "DBMS",
+    fastapi: "FastAPI",
+    "node.js": "Node.js",
+    nlp: "NLP",
+    sql: "SQL",
+    java: "Java",
+    javascript: "JavaScript",
+    typescript: "TypeScript",
+    github: "GitHub",
+    git: "Git",
+    html: "HTML",
+    css: "CSS",
+    c: "C",
+    "c++": "C++",
+    php: "PHP",
+    llm: "LLM",
+    ai: "AI",
+    oop: "OOP",
+    api: "API",
+    "rest api": "REST API",
+    "rest apis": "REST APIs",
+    "generative ai": "Generative AI",
+    mysql: "MySQL",
+    postgresql: "PostgreSQL",
+    sqlite: "SQLite",
+    mongodb: "MongoDB",
+    tensorflow: "TensorFlow",
+    pytorch: "PyTorch",
+    vscode: "VS Code",
+  };
+
+  const SYNONYMS = {
+    "communication skills": "communication",
+    "rest apis": "rest api",
+    "object oriented programming": "object-oriented programming",
+  };
+
+  const SOFT_SKILL_KEYS = new Set([
+    "communication",
+    "leadership",
+    "teamwork",
+    "problem solving",
+    "critical thinking",
+    "time management",
+    "adaptability",
+    "collaboration",
+    "presentation",
+    "empathy",
+    "creativity",
+    "negotiation",
+    "mentoring",
+  ]);
+
+  const CLOUD_AND_TOOLS = new Set(["aws", "docker", "github", "git"]);
+
+  const SKILL_TIPS = {
+    aws: "Highlight any deployed app, S3/EC2/Lambda service you used, and its measurable result.",
+    docker: "Mention how you containerized an app with a Dockerfile or docker-compose setup for reproducible runs.",
+    kubernetes: "Describe a cluster deployment, scaling setup, or container orchestration task you practiced.",
+    git: "Show collaborative workflow habits like branching, code reviews, or resolving merge conflicts in projects.",
+    github: "Link your GitHub profile and reference active repositories, pull requests, or CI workflows.",
+    sql: "Include a bullet specifying complex queries, joins, indexing, or reporting you wrote against a real dataset.",
+    mysql: "Note schema design, query optimization, or backend integration done with MySQL.",
+    postgresql: "Highlight relational modeling, migrations, or performance tuning you implemented in PostgreSQL.",
+    mongodb: "Describe the document schema, aggregations, or API endpoints backed by MongoDB.",
+    dbms: "Show normalization, indexing, or transaction concepts applied in a coursework or production project.",
+    python: "Reference automation scripts, data pipelines, or backend services built with Python and key libraries.",
+    java: "Detail object-oriented systems, Spring services, or backend modules developed in Java.",
+    javascript: "Point to interactive UI features, async API integrations, or ES6+ tooling you shipped.",
+    typescript: "Emphasize type-safe interfaces, shared contracts, or refactored modules built in TypeScript.",
+    react: "Call out reusable components, state management, and performance improvements in a React app.",
+    "node.js": "Include REST APIs, middleware, or real-time services you built and tested with Node.js.",
+    fastapi: "Mention endpoints, Pydantic validation, auth flows, or OpenAPI docs created in FastAPI.",
+    django: "Reference models, views, admin customization, or auth built with Django.",
+    flask: "Highlight lightweight APIs or web tools deployed with Flask.",
+    html: "Note semantic markup, accessibility, or responsive page structures you authored.",
+    css: "Highlight responsive layouts using Flexbox/Grid or clean design systems you built.",
+    "rest api": "List endpoints you designed, authentication used, and how you documented or tested them.",
+    nlp: "Describe text preprocessing, classification, or extraction models you evaluated with clear metrics.",
+    "machine learning": "State the dataset, algorithm, evaluation metric, and improvement achieved in a project.",
+    "deep learning": "Reference neural network architectures, training setup, and validation accuracy you achieved.",
+    llm: "Show prompt engineering, RAG, evaluation, or API integration work with measurable quality gains.",
+    "generative ai": "Detail an LLM-powered workflow or prototype you built, including guardrails or evaluation.",
+    linux: "Mention shell scripting, server setup, permissions, or debugging performed in Linux environments.",
+    azure: "Reference Azure services you configured, such as App Service, Functions, or storage.",
+    "google cloud": "Include GCP services you used to host, store, or process workloads.",
+    communication: "Show a time you presented findings, wrote technical docs, or aligned cross-functional stakeholders.",
+    leadership: "Quantify a team, club, or project you led and the outcome delivered.",
+    teamwork: "Name a collaborative project, your specific role, and how the team shipped together.",
+    "problem solving": "Frame a bullet around a bottleneck or bug you diagnosed and the measurable fix you delivered.",
+    "critical thinking": "Describe a trade-off or decision you evaluated using data or structured analysis.",
+    "time management": "Mention delivering multiple features or projects under tight deadlines without sacrificing quality.",
+    adaptability: "Highlight picking up a new tool or shifting project priorities smoothly.",
+  };
+
+  function normalizeSkill(raw) {
+    const cleaned = String(raw || "").trim().toLowerCase().replace(/\s+/g, " ");
+    return SYNONYMS[cleaned] || cleaned;
+  }
+
+  function formatSkill(key) {
+    if (SKILL_DISPLAY[key]) return SKILL_DISPLAY[key];
+    return key
+      .split(" ")
+      .map((word) =>
+        word
+          .split("-")
+          .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
+          .join("-")
+      )
+      .join(" ");
+  }
+
+  const { technicalSkills, softSkills, detectedSet } = useMemo(() => {
+    const techMap = new Map();
+    const softMap = new Map();
+    const allKeys = new Set();
+
+    items.forEach((item) => {
+      const skillsFound = item.analysis?.skills_found || {};
+      Object.entries(skillsFound).forEach(([category, list]) => {
+        const isSoftCategory = /soft/i.test(category);
+        (Array.isArray(list) ? list : []).forEach((raw) => {
+          const key = normalizeSkill(raw);
+          if (!key) return;
+          allKeys.add(key);
+          const label = formatSkill(key);
+          if (isSoftCategory || SOFT_SKILL_KEYS.has(key)) {
+            softMap.set(key, label);
+            techMap.delete(key);
+          } else if (!softMap.has(key)) {
+            techMap.set(key, label);
+          }
+        });
+      });
+    });
+
+    const sortByLabel = (a, b) => a.label.localeCompare(b.label);
+    return {
+      technicalSkills: Array.from(techMap, ([key, label]) => ({ key, label })).sort(sortByLabel),
+      softSkills: Array.from(softMap, ([key, label]) => ({ key, label })).sort(sortByLabel),
+      detectedSet: allKeys,
+    };
+  }, [items]);
+
+  const missing = useMemo(() => {
+    const counts = new Map();
+    items.forEach((item) => {
+      const seenInItem = new Set();
+      const missingList = item.analysis?.job_description_match?.keywords_missing || [];
+      missingList.forEach((raw) => {
+        const key = normalizeSkill(raw);
+        if (!key || detectedSet.has(key) || seenInItem.has(key)) return;
+        seenInItem.add(key);
+        counts.set(key, (counts.get(key) || 0) + 1);
+      });
+    });
+    return Array.from(counts, ([key, count]) => ({
+      key,
+      label: formatSkill(key),
+      count,
+      tip:
+        SKILL_TIPS[key] ||
+        `Add a concrete project or experience bullet showing how you used ${formatSkill(key)} and its outcome.`,
+    })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  }, [items, detectedSet]);
+
+  const detectedCount = technicalSkills.length + softSkills.length;
+  const remainingMissing = missing.filter((m) => !known.has(m.key)).length;
+  const totalConsidered = detectedCount + remainingMissing;
+  const readiness = totalConsidered ? Math.round((detectedCount / totalConsidered) * 100) : 0;
+
+  const filteredMissing = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return missing.filter((item) => {
+      if (filter === "high" && item.count < 2) return false;
+      if (filter === "cloud" && !CLOUD_AND_TOOLS.has(item.key)) return false;
+      if (q && !item.label.toLowerCase().includes(q) && !item.key.includes(q)) return false;
+      return true;
+    });
+  }, [missing, filter, query]);
+
+  function toggleKnown(key) {
+    setKnown((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  function toggleExpand(key) {
+    setExpanded((prev) => (prev === key ? null : key));
+  }
+
+  return (
+    <div className="page-container sg-page">
+      <div className="welcome-section sg-header">
+        <div>
+          <div className="eyebrow"><Target size={15} /> CAREER DEVELOPMENT</div>
+          <h1 className="sg-title">Skill gap insights</h1>
+          <p className="sg-subtitle">
+            Skills detected in your resumes and skills not detected in your job-description comparisons.
+          </p>
+        </div>
+      </div>
+
+      <section className="sg-stats" aria-label="Skill readiness summary">
+        <div className="stat-card sg-stat-card">
+          <div className="sg-stat-label">Skills on your resume</div>
+          <div className="sg-stat-value sg-stat-green">{detectedCount}</div>
+          <div className="sg-stat-foot">
+            {technicalSkills.length} technical · {softSkills.length} soft
+          </div>
+        </div>
+        <div className="stat-card sg-stat-card">
+          <div className="sg-stat-label">Skills to build or add</div>
+          <div className="sg-stat-value sg-stat-amber">{remainingMissing}</div>
+          <div className="sg-stat-foot">
+            {known.size > 0
+              ? `${known.size} marked as known`
+              : "From job-description comparisons"}
+          </div>
+        </div>
+        <div className="stat-card sg-stat-card">
+          <div className="sg-stat-top">
+            <span className="sg-stat-label">Readiness score</span>
+            <span className="sg-stat-value sg-stat-blue">{readiness}%</span>
+          </div>
+          <div className="sg-progress-track" role="progressbar" aria-valuenow={readiness} aria-valuemin={0} aria-valuemax={100}>
+            <div className="sg-progress-fill" style={{ width: `${readiness}%` }} />
+          </div>
+          <div className="sg-stat-foot">
+            {totalConsidered > 0
+              ? `${detectedCount} of ${totalConsidered} tracked skills covered`
+              : "Upload a resume to calculate readiness"}
+          </div>
+        </div>
+      </section>
+
+      <div className="sg-two-col">
+        <section className="panel sg-panel">
+          <div className="sg-panel-header">
+            <div>
+              <h2 className="sg-panel-title">Skills detected</h2>
+              <p className="sg-muted">Across your saved resume analyses</p>
+            </div>
+            <span className="sg-count-pill sg-count-blue">{detectedCount}</span>
+          </div>
+
+          {detectedCount ? (
+            <div className="sg-groups">
+              <div className="sg-group">
+                <div className="sg-group-heading">
+                  <span>Technical</span>
+                  <small>{technicalSkills.length}</small>
+                </div>
+                {technicalSkills.length ? (
+                  <div className="sg-chips">
+                    {technicalSkills.map((s) => (
+                      <span className="sg-chip sg-chip-tech" key={s.key}>{s.label}</span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="sg-muted sg-group-empty">No technical skills detected yet.</p>
+                )}
+              </div>
+
+              <div className="sg-group">
+                <div className="sg-group-heading">
+                  <span>Soft skills</span>
+                  <small>{softSkills.length}</small>
+                </div>
+                {softSkills.length ? (
+                  <div className="sg-chips">
+                    {softSkills.map((s) => (
+                      <span className="sg-chip sg-chip-soft" key={s.key}>{s.label}</span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="sg-muted sg-group-empty">No soft skills detected yet.</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <p className="sg-muted sg-empty-text">Analyse a resume to identify your skills.</p>
+          )}
+        </section>
+
+        <section className="panel sg-panel">
+          <div className="sg-panel-header">
+            <div>
+              <h2 className="sg-panel-title">Skills to consider developing</h2>
+              <p className="sg-muted">Based only on job descriptions you've compared.</p>
+            </div>
+            <span className="sg-count-pill sg-count-amber">{remainingMissing}</span>
+          </div>
+
+          {missing.length ? (
+            <>
+              <div className="sg-controls">
+                <div className="sg-search-wrap">
+                  <Search size={15} className="sg-search-icon" aria-hidden="true" />
+                  <input
+                    type="text"
+                    className="sg-search-input"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search missing skills…"
+                    aria-label="Search missing skills"
+                  />
+                </div>
+                <div className="sg-filters" role="group" aria-label="Filter missing skills">
+                  {[
+                    ["all", "All"],
+                    ["high", "High Priority"],
+                    ["cloud", "Cloud & Tools"],
+                  ].map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`sg-filter-btn ${filter === id ? "sg-filter-active" : ""}`}
+                      onClick={() => setFilter(id)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {filteredMissing.length ? (
+                <div className="sg-gap-list">
+                  {filteredMissing.map((item) => {
+                    const isKnown = known.has(item.key);
+                    const isExpanded = expanded === item.key;
+                    const isHigh = item.count >= 2;
+                    return (
+                      <div
+                        className={`sg-gap-item ${isKnown ? "sg-gap-known" : ""} ${isExpanded ? "sg-gap-expanded" : ""}`}
+                        key={item.key}
+                      >
+                        <div className="sg-gap-row">
+                          <div
+                            className="sg-gap-trigger"
+                            role="button"
+                            tabIndex={0}
+                            aria-expanded={isExpanded}
+                            onClick={() => toggleExpand(item.key)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                toggleExpand(item.key);
+                              }
+                            }}
+                          >
+                            <span
+                              className={`sg-priority-dot ${isHigh ? "sg-dot-high" : "sg-dot-med"}`}
+                              title={isHigh ? "High priority (missing in 2+ comparisons)" : "Missing in 1 comparison"}
+                            />
+                            <span className={`sg-skill-name ${isKnown ? "sg-skill-struck" : ""}`}>
+                              {item.label}
+                            </span>
+                            <span className="sg-badge">
+                              {item.count}× missing
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            className={`sg-know-btn ${isKnown ? "sg-know-btn-active" : ""}`}
+                            aria-pressed={isKnown}
+                            onClick={() => toggleKnown(item.key)}
+                          >
+                            {isKnown ? "Undo" : "I know this"}
+                          </button>
+                        </div>
+                        {isExpanded && (
+                          <div className="sg-tip">
+                            <strong>Tip:</strong> {item.tip}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="sg-muted sg-empty-text">No skills match your current search or filter.</p>
+              )}
+            </>
+          ) : (
+            <p className="sg-muted sg-empty-text">
+              Add job descriptions during resume analysis to see role-specific gaps. Missing means “not detected”, not that you lack the skill.
+            </p>
+          )}
+        </section>
+      </div>
+
+      <section className="panel sg-roadmap">
+        <div className="ra-section-title">
+          <BookOpen size={20} />
+          <h2 className="sg-roadmap-title">A practical learning loop</h2>
+        </div>
+        <ol>
+          <li>Choose a target role and collect 3–5 relevant job descriptions.</li>
+          <li>Identify recurring requirements that genuinely interest you.</li>
+          <li>Learn the fundamentals and build a small demonstrable project.</li>
+          <li>Update your resume only after you can substantiate the skill.</li>
+        </ol>
+      </section>
+    </div>
+  );
 }
 
 function Assistant() {

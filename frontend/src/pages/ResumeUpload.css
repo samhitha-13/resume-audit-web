@@ -1,3 +1,121 @@
+/* Resume Analysis page layout */
+.resume-upload-page {
+    max-width: 1450px;
+    margin: 0 auto;
+    padding: 39px 43px 40px;
+}
+
+.upload-header {
+    margin-bottom: 29px;
+}
+
+.upload-header h1 {
+    color: #243b5a;
+    font-size: 29px;
+    font-weight: 750;
+    letter-spacing: -0.8px;
+    margin: 0;
+}
+
+.upload-header p {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 9px 0 0;
+}
+
+.upload-container {
+    max-width: 720px;
+}
+
+.upload-box {
+    background: #ffffff;
+    border: 1.5px dashed #b9cfee;
+    border-radius: 16px;
+    padding: 40px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    box-shadow: 0 4px 18px rgba(47, 74, 112, 0.04);
+}
+
+.upload-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    background: #edf4ff;
+    color: #477fcf;
+    display: grid;
+    place-items: center;
+    margin-bottom: 18px;
+}
+
+.upload-box h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #243b5a;
+}
+
+.upload-box > p {
+    margin: 8px 0 22px;
+    max-width: 420px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #64748b;
+}
+
+.upload-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 10px;
+    border: 1px solid #bfdbfe;
+    background: #edf4ff;
+    color: #2f66b8;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.upload-button:hover {
+    background: #e0ecff;
+    border-color: #93c5fd;
+    transform: translateY(-1px);
+}
+
+.analyse-button {
+    margin-top: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 26px;
+    border: 0;
+    border-radius: 10px;
+    background: #6d9fe5;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 650;
+    cursor: pointer;
+    box-shadow: 0 5px 14px rgba(109, 159, 229, 0.24);
+    transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+
+.analyse-button:hover:not(:disabled) {
+    background: #477fcf;
+    transform: translateY(-1px);
+}
+
+.analyse-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
 /* Selected resume details */
 .selected-file {
     display: flex;
@@ -10,6 +128,21 @@
     border: 1px solid #d8d4f0;
     border-radius: 12px;
     background: #f8f7ff;
+    text-align: left;
+}
+
+@media (max-width: 700px) {
+    .resume-upload-page {
+        padding: 28px 17px 24px;
+    }
+
+    .upload-box {
+        padding: 28px 18px;
+    }
+
+    .selected-file {
+        flex-wrap: wrap;
+    }
 }
 
 .file-details {
@@ -58,6 +191,72 @@
 
 .remove-file:hover {
     color: #d33;
+}
+
+/* Job description field */
+.jd-field {
+    width: 100%;
+    margin-top: 22px;
+    text-align: left;
+}
+
+.jd-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.jd-label-row label {
+    font-size: 14px;
+    font-weight: 650;
+    color: #243b5a;
+}
+
+.jd-optional {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 2px 9px;
+    border-radius: 999px;
+}
+
+.jd-textarea {
+    width: 100%;
+    min-height: 120px;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #243b5a;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.55;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.jd-textarea::placeholder {
+    color: #64748b;
+}
+
+.jd-textarea:focus {
+    border-color: #477fcf;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px #edf4ff;
+}
+
+.jd-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #64748b;
 }
 
 /* Success and error messages */

@@ -29,7 +29,7 @@ def validate_email(email: str) -> bool:
 
 
 def validate_password_strength(password: str) -> bool:
-    return (
+    return bool(
         len(password) >= 8
         and re.search(r"[A-Z]", password)
         and re.search(r"[a-z]", password)
@@ -202,7 +202,7 @@ def delete_my_account(
 ):
     from pathlib import Path
 
-    for resume in list(current_user.resumes):
+    for resume in list(getattr(current_user, "resumes", [])):
         try:
             file_path = Path(resume.file_path)
 

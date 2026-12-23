@@ -1,8 +1,29 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { ShieldCheck, Sparkles, Eye, EyeOff } from "lucide-react";
+import { ShieldCheck, Sparkles, Eye, EyeOff, CheckCircle2, Circle } from "lucide-react";
 
 const API = "http://127.0.0.1:8000/api";
+
+function getErrorMessage(err) {
+    const detail = err.response?.data?.detail;
+    if (Array.isArray(detail)) {
+        const messages = detail
+            .map((item) => {
+                const msg = typeof item === "string" ? item : item?.msg;
+                return typeof msg === "string"
+                    ? msg.replace(/^Value error,\s*/i, "").trim()
+                    : "";
+            })
+            .filter(Boolean);
+        if (messages.length) {
+            return messages.join(" ");
+        }
+    }
+    if (typeof detail === "string" && detail.trim()) {
+        return detail;
+    }
+    return "Authentication failed. Please try again.";
+}
 
 export default function AuthGate({ children }) {
     const [token, setToken] = useState(localStorage.getItem("resumeaudit_token"));
@@ -63,9 +84,7 @@ export default function AuthGate({ children }) {
             setToken(newToken);
             setUser(response.data.user);
         } catch (err) {
-            setError(
-                err.response?.data?.detail || "Authentication failed. Please try again."
-            );
+            setError(getErrorMessage(err));
         } finally {
             setLoading(false);
         }
@@ -162,6 +181,25 @@ export default function AuthGate({ children }) {
                         </button>
                     </div>
                 </label>
+
+                {mode === "register" && (
+                    <ul className="auth-password-rules" aria-label="Password requirements">
+                        {[
+                            { label: "At least 8 characters", met: password.length >= 8 },
+                            { label: "One uppercase letter (A-Z)", met: /[A-Z]/.test(password) },
+                            { label: "One lowercase letter (a-z)", met: /[a-z]/.test(password) },
+                            { label: "One number (0-9)", met: /\d/.test(password) },
+                        ].map((rule) => (
+                            <li
+                                key={rule.label}
+                                className={`auth-rule ${rule.met ? "auth-rule-met" : "auth-rule-unmet"}`}
+                            >
+                                {rule.met ? <CheckCircle2 size={14} /> : <Circle size={14} />}
+                                <span>{rule.label}</span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
 
                 {error && <div className="auth-error">{error}</div>}
                 {success && <div className="auth-success">{success}</div>}

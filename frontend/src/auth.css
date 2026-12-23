@@ -141,3 +141,32 @@
     background: white;
     color: #477fcf;
 }
+
+.auth-password-rules {
+    list-style: none;
+    margin: -7px 0 17px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: #f8fafc;
+    border: 1px solid #e2eaf4;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.auth-rule {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.auth-rule-met {
+    color: #15803d;
+    font-weight: 500;
+}
+
+.auth-rule-unmet {
+    color: #64748b;
+}

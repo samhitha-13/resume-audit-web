@@ -13,6 +13,7 @@ const API_URL = "http://127.0.0.1:8000";
 
 export default function ResumeUpload() {
     const [file, setFile] = useState(null);
+    const [jobDescription, setJobDescription] = useState("");
     const [notice, setNotice] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
@@ -65,12 +66,13 @@ export default function ResumeUpload() {
 
         const formData = new FormData();
         formData.append("file", file);
+        formData.append("job_description", jobDescription.trim());
 
         try {
-            const token = localStorage.getItem("token");
+            const token = localStorage.getItem("resumeaudit_token");
 
             const response = await axios.post(
-                `${API_URL}/resumes/analyse`,
+                `${API_URL}/api/resumes/analyse`,
                 formData,
                 {
                     headers: {
@@ -161,6 +163,25 @@ export default function ResumeUpload() {
 
                         </div>
                     )}
+
+                    <div className="jd-field">
+                        <div className="jd-label-row">
+                            <label htmlFor="job-description">Job description</label>
+                            <span className="jd-optional">Optional</span>
+                        </div>
+                        <textarea
+                            id="job-description"
+                            className="jd-textarea"
+                            value={jobDescription}
+                            onChange={(e) => setJobDescription(e.target.value)}
+                            placeholder="Paste the target job description here to get a role-specific match score and skill gap analysis…"
+                            rows={5}
+                        />
+                        <div className="jd-footer">
+                            <span>Improves job match &amp; Skill Gap insights</span>
+                            <span>{jobDescription.length} characters</span>
+                        </div>
+                    </div>
 
                     {notice && (
                         <div className="upload-message success-message">
